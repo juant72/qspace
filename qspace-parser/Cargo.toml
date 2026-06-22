@@ -1,0 +1,16 @@
+[package]
+name = "qspace-parser"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "QWDL parser for QSpace"
+
+[dependencies]
+pest.workspace = true
+pest_derive.workspace = true
+thiserror.workspace = true
+num-complex.workspace = true
+qspace-core = { path = "../qspace-core" }
+
+[dev-dependencies]

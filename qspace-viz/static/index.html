@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QSpace Visualizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #2a2a4a;
+        }
+        
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #7c3aed;
+        }
+        
+        .header .subtitle {
+            font-size: 0.875rem;
+            color: #888;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            padding: 1.5rem;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .panel {
+            background: #12121a;
+            border-radius: 12px;
+            border: 1px solid #2a2a4a;
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background: #1a1a2e;
+            padding: 1rem;
+            border-bottom: 1px solid #2a2a4a;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .panel-header h2 {
+            font-size: 1rem;
+            font-weight: 500;
+        }
+        
+        .panel-content {
+            padding: 1rem;
+        }
+        
+        .wigner-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: #0a0a0f;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        #wigner-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .colorbar {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            bottom: 10px;
+            width: 20px;
+            background: linear-gradient(to bottom, 
+                rgb(139, 0, 0),
+                rgb(255, 99, 71),
+                rgb(255, 255, 255),
+                rgb(65, 105, 225),
+                rgb(0, 0, 139)
+            );
+            border-radius: 4px;
+            border: 1px solid #333;
+        }
+        
+        .colorbar-labels {
+            position: absolute;
+            right: 35px;
+            top: 10px;
+            bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+        
+        .stat {
+            background: #1a1a2e;
+            padding: 0.75rem;
+            border-radius: 8px;
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #7c3aed;
+        }
+        
+        .stat-value.negative {
+            color: #ef4444;
+        }
+        
+        .stat-value.positive {
+            color: #22c55e;
+        }
+        
+        .chart-container {
+            height: 300px;
+            background: #0a0a0f;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+        
+        #observables-chart {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .status-bar {
+            display: flex;
+            gap: 1rem;
+            padding: 0.5rem 1rem;
+            background: #1a1a2e;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+        }
+        
+        .status-dot.offline {
+            background: #ef4444;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        button {
+            background: #7c3aed;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: background 0.2s;
+        }
+        
+        button:hover {
+            background: #6d28d9;
+        }
+        
+        button:disabled {
+            background: #4a4a6a;
+            cursor: not-allowed;
+        }
+        
+        select {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            border: 1px solid #2a2a4a;
+            padding: 0.5rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+        }
+        
+        .axis-label {
+            position: absolute;
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .x-label {
+            bottom: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .y-label {
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>QSpace Visualizer</h1>
+        <div class="subtitle">Quantum State Visualization</div>
+    </div>
+    
+    <div class="container">
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Wigner Function</h2>
+                <select id="mode-select">
+                    <option value="0">Mode 0</option>
+                </select>
+            </div>
+            <div class="panel-content">
+                <div class="wigner-container">
+                    <canvas id="wigner-canvas"></canvas>
+                    <div class="colorbar"></div>
+                    <div class="colorbar-labels">
+                        <span id="max-label">+0.6</span>
+                        <span>0</span>
+                        <span id="min-label">-0.6</span>
+                    </div>
+                    <div class="axis-label x-label">x (position)</div>
+                    <div class="axis-label y-label">p (momentum)</div>
+                </div>
+                
+                <div class="stats">
+                    <div class="stat">
+                        <div class="stat-label">Maximum</div>
+                        <div class="stat-value positive" id="wigner-max">0.637</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Minimum</div>
+                        <div class="stat-value" id="wigner-min">0.000</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Negativity</div>
+                        <div class="stat-value" id="wigner-negativity">0.000</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Non-classical</div>
+                        <div class="stat-value" id="wigner-nonclassical">No</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">
+                <h2>Observables</h2>
+            </div>
+            <div class="panel-content">
+                <div class="status-bar">
+                    <div class="status-item">
+                        <div class="status-dot" id="status-dot"></div>
+                        <span id="status-text">Connecting...</span>
+                    </div>
+                    <div class="status-item">
+                        <span>Time: <strong id="time-display">0.0 ns</strong></span>
+                    </div>
+                    <div class="status-item">
+                        <span>Dim: <strong id="dim-display">-</strong></span>
+                    </div>
+                </div>
+                
+                <div class="chart-container">
+                    <canvas id="observables-chart"></canvas>
+                </div>
+                
+                <div class="stats" id="current-observables">
+                    <!-- Filled dynamically -->
+                </div>
+                
+                <div class="controls">
+                    <button id="refresh-btn">Refresh</button>
+                    <button id="clear-btn">Clear History</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Configuration
+        const API_BASE = '';
+        let wignerData = null;
+        let observablesHistory = [];
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchStatus();
+            fetchWigner();
+            fetchObservables();
+            
+            // Auto-refresh every 500ms
+            setInterval(() => {
+                fetchStatus();
+                fetchWigner();
+                fetchObservables();
+            }, 500);
+            
+            document.getElementById('refresh-btn').addEventListener('click', () => {
+                fetchWigner();
+                fetchObservables();
+            });
+            
+            document.getElementById('clear-btn').addEventListener('click', () => {
+                observablesHistory = [];
+                renderObservablesChart();
+            });
+        });
+        
+        async function fetchStatus() {
+            try {
+                const res = await fetch(`${API_BASE}/api/status`);
+                const data = await res.json();
+                
+                const dot = document.getElementById('status-dot');
+                const text = document.getElementById('status-text');
+                
+                if (data.running) {
+                    dot.classList.remove('offline');
+                    text.textContent = data.name || 'Running';
+                    document.getElementById('time-display').textContent = `${data.time_ns.toFixed(1)} ns`;
+                    document.getElementById('dim-display').textContent = data.dimension;
+                    
+                    // Update mode selector
+                    const select = document.getElementById('mode-select');
+                    if (data.modes.length > 0 && select.options.length !== data.modes.length) {
+                        select.innerHTML = data.modes.map((m, i) => 
+                            `<option value="${i}">${m}</option>`
+                        ).join('');
+                    }
+                } else {
+                    dot.classList.add('offline');
+                    text.textContent = 'No simulation';
+                }
+            } catch (e) {
+                document.getElementById('status-dot').classList.add('offline');
+                document.getElementById('status-text').textContent = 'Disconnected';
+            }
+        }
+        
+        async function fetchWigner() {
+            try {
+                const mode = document.getElementById('mode-select').value;
+                const res = await fetch(`${API_BASE}/api/wigner?mode=${mode}&grid_size=101&range=4`);
+                if (!res.ok) {
+                    console.log('Wigner API returned:', res.status);
+                    return;
+                }
+                const data = await res.json();
+                
+                if (data && data.data && data.grid_size) {
+                    wignerData = data;
+                    renderWigner(data);
+                    updateWignerStats(data);
+                }
+            } catch (e) {
+                // Silently ignore fetch errors
+            }
+        }
+        
+        function renderWigner(data) {
+            const canvas = document.getElementById('wigner-canvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Validate data
+            if (!data || !data.data || !data.grid_size || data.grid_size < 1) {
+                console.log('No valid Wigner data');
+                return;
+            }
+            
+            const size = data.grid_size;
+            if (size <= 0 || size > 1000) {
+                console.log('Invalid grid size:', size);
+                return;
+            }
+            
+            canvas.width = size;
+            canvas.height = size;
+            
+            const imageData = ctx.createImageData(size, size);
+            const maxAbs = Math.max(Math.abs(data.min || 0.001), Math.abs(data.max || 0.001));
+            
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    const row = data.data[i];
+                    const value = row ? (row[j] || 0) : 0;
+                    const normalized = (value / maxAbs + 1) / 2;
+                    const [r, g, b] = divergingColormap(normalized);
+                    
+                    const idx = ((size - 1 - i) * size + j) * 4;
+                    imageData.data[idx] = r;
+                    imageData.data[idx + 1] = g;
+                    imageData.data[idx + 2] = b;
+                    imageData.data[idx + 3] = 255;
+                }
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+            
+            // Update colorbar labels
+            document.getElementById('max-label').textContent = `+${maxAbs.toFixed(3)}`;
+            document.getElementById('min-label').textContent = `-${maxAbs.toFixed(3)}`;
+        }
+        
+        function divergingColormap(t) {
+            // Blue-White-Red
+            if (t < 0.5) {
+                const s = t * 2;
+                return [
+                    Math.round(s * 255),
+                    Math.round(s * 255),
+                    Math.round(139 + s * (255 - 139))
+                ];
+            } else {
+                const s = (t - 0.5) * 2;
+                return [
+                    Math.round(255 - s * (255 - 139)),
+                    Math.round(255 * (1 - s)),
+                    Math.round(255 * (1 - s))
+                ];
+            }
+        }
+        
+        function updateWignerStats(data) {
+            document.getElementById('wigner-max').textContent = data.max.toFixed(4);
+            document.getElementById('wigner-min').textContent = data.min.toFixed(4);
+            document.getElementById('wigner-negativity').textContent = data.negativity.toFixed(4);
+            document.getElementById('wigner-nonclassical').textContent = data.is_nonclassical ? 'Yes' : 'No';
+            
+            const minEl = document.getElementById('wigner-min');
+            if (data.min < 0) {
+                minEl.classList.add('negative');
+            } else {
+                minEl.classList.remove('negative');
+            }
+        }
+        
+        async function fetchObservables() {
+            try {
+                const res = await fetch(`${API_BASE}/api/observables`);
+                if (!res.ok) return;
+                const data = await res.json();
+                
+                // Update current values
+                const container = document.getElementById('current-observables');
+                if (data.current && Object.keys(data.current).length > 0) {
+                    container.innerHTML = Object.entries(data.current).map(([key, value]) => `
+                        <div class="stat">
+                            <div class="stat-label">${key}</div>
+                            <div class="stat-value">${value.toFixed(4)}</div>
+                        </div>
+                    `).join('');
+                }
+                
+                // Update history
+                if (data.history && data.history.length > 0) {
+                    observablesHistory = data.history;
+                    renderObservablesChart();
+                }
+            } catch (e) {
+                // Silently ignore
+            }
+        }
+        
+        function renderObservablesChart() {
+            const canvas = document.getElementById('observables-chart');
+            const ctx = canvas.getContext('2d');
+            
+            const rect = canvas.parentElement.getBoundingClientRect();
+            canvas.width = rect.width - 32;
+            canvas.height = rect.height - 32;
+            
+            ctx.fillStyle = '#0a0a0f';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if (observablesHistory.length < 2) {
+                ctx.fillStyle = '#888';
+                ctx.font = '14px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('Waiting for data...', canvas.width / 2, canvas.height / 2);
+                return;
+            }
+            
+            // Get all observable keys
+            const keys = Object.keys(observablesHistory[0].observables);
+            const colors = ['#7c3aed', '#22c55e', '#ef4444', '#f59e0b', '#06b6d4'];
+            
+            // Find ranges
+            const times = observablesHistory.map(p => p.time_ns);
+            const tMin = Math.min(...times);
+            const tMax = Math.max(...times);
+            
+            let vMin = Infinity, vMax = -Infinity;
+            for (const point of observablesHistory) {
+                for (const key of keys) {
+                    const v = point.observables[key];
+                    if (v < vMin) vMin = v;
+                    if (v > vMax) vMax = v;
+                }
+            }
+            
+            const padding = 40;
+            const w = canvas.width - padding * 2;
+            const h = canvas.height - padding * 2;
+            
+            // Draw axes
+            ctx.strokeStyle = '#333';
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.stroke();
+            
+            // Draw lines for each observable
+            keys.forEach((key, ki) => {
+                ctx.strokeStyle = colors[ki % colors.length];
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                
+                observablesHistory.forEach((point, i) => {
+                    const x = padding + (point.time_ns - tMin) / (tMax - tMin || 1) * w;
+                    const y = canvas.height - padding - (point.observables[key] - vMin) / (vMax - vMin || 1) * h;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                });
+                
+                ctx.stroke();
+            });
+            
+            // Legend
+            ctx.font = '12px sans-serif';
+            keys.forEach((key, ki) => {
+                ctx.fillStyle = colors[ki % colors.length];
+                ctx.fillRect(padding + ki * 100, 10, 12, 12);
+                ctx.fillStyle = '#888';
+                ctx.fillText(key, padding + ki * 100 + 16, 20);
+            });
+            
+            // Axis labels
+            ctx.fillStyle = '#888';
+            ctx.font = '11px sans-serif';
+            ctx.fillText(`${tMin.toFixed(0)}`, padding, canvas.height - padding + 15);
+            ctx.fillText(`${tMax.toFixed(0)} ns`, canvas.width - padding - 30, canvas.height - padding + 15);
+            ctx.fillText(`${vMax.toFixed(2)}`, 5, padding + 5);
+            ctx.fillText(`${vMin.toFixed(2)}`, 5, canvas.height - padding);
+        }
+    </script>
+</body>
+</html>

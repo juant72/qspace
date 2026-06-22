@@ -1,0 +1,52 @@
+// Ejemplo: Cadena de osciladores acoplados
+// Transferencia de energía entre modos bosónicos
+
+space coupled_oscillators {
+    // Tres osciladores armónicos
+    mode osc1: bosonic(cutoff: 8) {
+        frequency: 5.0 GHz
+    }
+    
+    mode osc2: bosonic(cutoff: 8) {
+        frequency: 5.1 GHz
+    }
+    
+    mode osc3: bosonic(cutoff: 8) {
+        frequency: 5.2 GHz
+    }
+    
+    // Acoplamientos hopping (beam-splitter)
+    coupling hopping(osc1, osc2) {
+        strength: 50 MHz
+    }
+    
+    coupling hopping(osc2, osc3) {
+        strength: 50 MHz
+    }
+    
+    // Pérdidas en cada modo
+    environment {
+        osc1 -> thermal(n_th: 0.01, kappa: 0.5 MHz)
+        osc2 -> thermal(n_th: 0.01, kappa: 0.5 MHz)
+        osc3 -> thermal(n_th: 0.01, kappa: 0.5 MHz)
+    }
+    
+    // Estado inicial: excitación en el primer oscilador
+    initial {
+        osc1: fock(2)
+        osc2: vacuum
+        osc3: vacuum
+    }
+    
+    evolve {
+        method: lindblad
+        duration: 200 ns
+        steps: 2000
+    }
+    
+    observe {
+        osc1.photon_number
+        osc2.photon_number
+        osc3.photon_number
+    }
+}

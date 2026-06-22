@@ -1,0 +1,64 @@
+// QWDL Grammar (Quantum World Description Language)
+
+WHITESPACE = _{ " " | "\t" | "\r" | "\n" }
+COMMENT = _{ "//" ~ (!"\n" ~ ANY)* }
+
+// Entry point
+program = { SOI ~ space+ ~ EOI }
+
+// Space definition
+space = { "space" ~ identifier ~ "{" ~ space_body ~ "}" }
+space_body = { (mode | coupling | environment | device | initial | evolve | observe)* }
+
+// Mode definitions
+mode = { "mode" ~ identifier ~ ":" ~ mode_type ~ "{" ~ mode_body ~ "}" }
+mode_type = { bosonic_type | spin_type | fermionic_type }
+bosonic_type = { "bosonic" ~ "(" ~ "cutoff" ~ ":" ~ integer ~ ")" }
+spin_type = { "spin" ~ "(" ~ fraction ~ ")" }
+fermionic_type = { "fermionic" ~ "(" ~ "sites" ~ ":" ~ integer ~ ")" }
+mode_body = { property* }
+
+// Coupling definitions
+coupling = { "coupling" ~ identifier ~ "(" ~ identifier_list ~ ")" ~ "{" ~ coupling_body ~ "}" }
+coupling_body = { property* }
+
+// Environment
+environment = { "environment" ~ "{" ~ bath_rule* ~ "}" }
+bath_rule = { identifier ~ "->" ~ bath_type ~ "(" ~ property_list ~ ")" }
+bath_type = { "thermal" | "decay" | "dephasing" | "phonon_bath" }
+
+// Device
+device = { "device" ~ identifier ~ ":" ~ identifier ~ "at" ~ identifier ~ "{" ~ device_body ~ "}" }
+device_body = { property* }
+
+// Initial state
+initial = { "initial" ~ "{" ~ state_assignment* ~ "}" }
+state_assignment = { identifier ~ ":" ~ state_value }
+state_value = { "vacuum" | "ground" | "excited" | fock_state | coherent_state | thermal_state }
+fock_state = { "fock" ~ "(" ~ integer ~ ")" }
+coherent_state = { "coherent" ~ "(" ~ complex_number ~ ")" }
+thermal_state = { "thermal" ~ "(" ~ number ~ ")" }
+
+// Evolution
+evolve = { "evolve" ~ "{" ~ evolve_body ~ "}" }
+evolve_body = { property* }
+
+// Observables
+observe = { "observe" ~ "{" ~ observable* ~ "}" }
+observable = { identifier ~ ("." ~ identifier)? }
+
+// Common elements
+property = { identifier ~ ":" ~ value }
+property_list = { property ~ ("," ~ property)* }
+identifier_list = { identifier ~ ("," ~ identifier)* }
+
+// Values
+value = { complex_number | number_with_unit | number | string | identifier }
+number_with_unit = { number ~ unit }
+unit = { "Hz" | "kHz" | "MHz" | "GHz" | "THz" | "ns" | "μs" | "us" | "ms" | "s" | "K" | "mK" }
+complex_number = { number ~ ("+" | "-") ~ number ~ "i" }
+number = @{ "-"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT+)? ~ (("e" | "E") ~ ("+" | "-")? ~ ASCII_DIGIT+)? }
+integer = @{ ASCII_DIGIT+ }
+fraction = { integer ~ "/" ~ integer }
+string = { "\"" ~ (!"\"" ~ ANY)* ~ "\"" }
+identifier = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }

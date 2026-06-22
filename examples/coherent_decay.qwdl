@@ -1,0 +1,29 @@
+// Ejemplo: Estado coherente con pérdidas
+// Demuestra el decaimiento de un estado coherente
+
+space coherent_decay {
+    // Una cavidad óptica
+    mode cavity: bosonic(cutoff: 20) {
+        frequency: 5.0 GHz
+    }
+    
+    // Pérdidas térmicas
+    environment {
+        cavity -> thermal(n_th: 0.1, kappa: 2 MHz)
+    }
+    
+    // Estado inicial: estado coherente con α = 3
+    initial {
+        cavity: coherent(3.0)
+    }
+    
+    evolve {
+        method: lindblad
+        duration: 500 ns
+        steps: 1000
+    }
+    
+    observe {
+        cavity.photon_number
+    }
+}

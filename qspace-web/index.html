@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QSpace - Quantum Substrate Simulator</title>
+    <style>
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #12122a;
+            --bg-tertiary: #1a1a3a;
+            --accent: #6366f1;
+            --accent-light: #818cf8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --error: #ef4444;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-light));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--accent-light), #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo span {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        /* Main Layout */
+        .main-container {
+            display: grid;
+            grid-template-columns: 280px 1fr 320px;
+            height: calc(100vh - 70px);
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* QPU Selector */
+        .qpu-card {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .qpu-card:hover {
+            border-color: var(--accent);
+        }
+
+        .qpu-card.active {
+            border-color: var(--accent);
+            background: rgba(99, 102, 241, 0.1);
+        }
+
+        .qpu-card h4 {
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .qpu-card .specs {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .qpu-card .badge {
+            display: inline-block;
+            padding: 0.15rem 0.4rem;
+            border-radius: 4px;
+            font-size: 0.65rem;
+            margin-right: 0.25rem;
+        }
+
+        .badge-ibm { background: #1e40af; }
+        .badge-google { background: #166534; }
+        .badge-ionq { background: #7c2d12; }
+        .badge-ideal { background: #6b21a8; }
+
+        /* Gate Palette */
+        .gate-palette {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .gate-btn {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.5rem;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .gate-btn:hover {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .gate-btn.single { border-left: 3px solid var(--success); }
+        .gate-btn.two { border-left: 3px solid var(--warning); }
+        .gate-btn.special { border-left: 3px solid var(--accent); }
+
+        /* Center Panel */
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+        }
+
+        /* Circuit Canvas */
+        .circuit-container {
+            flex: 1;
+            padding: 1rem;
+            overflow: auto;
+        }
+
+        .circuit-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .circuit-header h3 {
+            font-size: 1rem;
+        }
+
+        .circuit-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        /* Circuit Grid */
+        .circuit-grid {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            min-height: 300px;
+            border: 1px solid var(--border);
+        }
+
+        .qubit-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+
+        .qubit-label {
+            width: 50px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .qubit-wire {
+            flex: 1;
+            height: 40px;
+            background: linear-gradient(to right, var(--border) 0%, var(--border) 100%);
+            background-size: 100% 2px;
+            background-position: center;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0 0.5rem;
+        }
+
+        .gate-block {
+            width: 40px;
+            height: 40px;
+            background: var(--accent);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.85rem;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .gate-block.cnot-control {
+            background: var(--warning);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+        }
+
+        .gate-block.cnot-target {
+            background: transparent;
+            border: 3px solid var(--warning);
+            border-radius: 50%;
+        }
+
+        .gate-block.cnot-target::after {
+            content: '+';
+            font-size: 1.2rem;
+            color: var(--warning);
+        }
+
+        /* Console */
+        .console-container {
+            height: 200px;
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .console-header {
+            padding: 0.5rem 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .console-tabs {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .console-tab {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 0.25rem 0;
+            font-size: 0.85rem;
+        }
+
+        .console-tab.active {
+            color: var(--accent);
+            border-bottom: 2px solid var(--accent);
+        }
+
+        .console-output {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            font-family: 'Consolas', monospace;
+            font-size: 0.8rem;
+            overflow-y: auto;
+            color: var(--text-secondary);
+        }
+
+        .console-output .success { color: var(--success); }
+        .console-output .error { color: var(--error); }
+        .console-output .info { color: var(--accent-light); }
+
+        /* Right Panel - Results */
+        .results-panel {
+            background: var(--bg-secondary);
+            border-left: 1px solid var(--border);
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .results-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .results-title {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        /* State Vector Display */
+        .state-vector {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .state-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.4rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .state-item:last-child {
+            border-bottom: none;
+        }
+
+        .state-basis {
+            font-family: monospace;
+            color: var(--accent-light);
+        }
+
+        .state-prob {
+            font-size: 0.85rem;
+        }
+
+        .prob-bar {
+            width: 100px;
+            height: 8px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-left: 0.5rem;
+        }
+
+        .prob-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-light));
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        /* Bloch Sphere */
+        .bloch-container {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .bloch-sphere {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+            border: 2px solid var(--border);
+            border-radius: 50%;
+            position: relative;
+            background: radial-gradient(circle at 30% 30%, var(--bg-tertiary), var(--bg-primary));
+        }
+
+        .bloch-point {
+            width: 12px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 10px var(--accent);
+        }
+
+        .bloch-axis {
+            position: absolute;
+            background: var(--border);
+        }
+
+        .bloch-x {
+            width: 100%;
+            height: 1px;
+            top: 50%;
+            left: 0;
+        }
+
+        .bloch-y {
+            width: 1px;
+            height: 100%;
+            top: 0;
+            left: 50%;
+        }
+
+        /* Measurement Results */
+        .measurement-results {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .measurement-bar {
+            margin-bottom: 0.75rem;
+        }
+
+        .measurement-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .measurement-track {
+            height: 24px;
+            background: var(--bg-primary);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .measurement-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--success), #34d399);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: bold;
+            transition: width 0.5s;
+        }
+
+        /* QPU Info Card */
+        .qpu-info {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .qpu-info h4 {
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .qpu-stat {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.3rem 0;
+            font-size: 0.8rem;
+        }
+
+        .qpu-stat-label {
+            color: var(--text-secondary);
+        }
+
+        /* Topology Visualization */
+        .topology-container {
+            background: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .topology-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.5rem;
+            justify-items: center;
+        }
+
+        .topology-qubit {
+            width: 24px;
+            height: 24px;
+            background: var(--accent);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.65rem;
+            font-weight: bold;
+        }
+
+        .topology-qubit.inactive {
+            background: var(--bg-primary);
+            border: 1px solid var(--border);
+        }
+
+        /* Animations */
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .running .gate-block {
+            animation: pulse 1s infinite;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .main-container {
+                grid-template-columns: 1fr;
+            }
+            .sidebar, .results-panel {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">Q</div>
+            <div>
+                <h1>QSpace</h1>
+                <span>Quantum Substrate Simulator</span>
+            </div>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="showHelp()">Help</button>
+            <button class="btn btn-secondary" onclick="exportCircuit()">Export</button>
+        </div>
+    </header>
+
+    <div class="main-container">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">Virtual QPU</div>
+                <div class="qpu-card active" onclick="selectQPU('ibm-eagle')">
+                    <h4><span class="badge badge-ibm">IBM</span> Eagle</h4>
+                    <div class="specs">127 qubits • Heavy-Hex • T1=100μs</div>
+                </div>
+                <div class="qpu-card" onclick="selectQPU('google-sycamore')">
+                    <h4><span class="badge badge-google">Google</span> Sycamore</h4>
+                    <div class="specs">53 qubits • Grid • T1=15μs</div>
+                </div>
+                <div class="qpu-card" onclick="selectQPU('ionq-forte')">
+                    <h4><span class="badge badge-ionq">IonQ</span> Forte</h4>
+                    <div class="specs">32 qubits • Full • T1=1000μs</div>
+                </div>
+                <div class="qpu-card" onclick="selectQPU('ideal')">
+                    <h4><span class="badge badge-ideal">Ideal</span> Noiseless</h4>
+                    <div class="specs">Custom qubits • No noise</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Single-Qubit Gates</div>
+                <div class="gate-palette">
+                    <button class="gate-btn single" onclick="addGate('H')">H</button>
+                    <button class="gate-btn single" onclick="addGate('X')">X</button>
+                    <button class="gate-btn single" onclick="addGate('Y')">Y</button>
+                    <button class="gate-btn single" onclick="addGate('Z')">Z</button>
+                    <button class="gate-btn single" onclick="addGate('S')">S</button>
+                    <button class="gate-btn single" onclick="addGate('T')">T</button>
+                    <button class="gate-btn single" onclick="addGate('Rx')">Rx</button>
+                    <button class="gate-btn single" onclick="addGate('Ry')">Ry</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Two-Qubit Gates</div>
+                <div class="gate-palette">
+                    <button class="gate-btn two" onclick="addGate('CNOT')">CX</button>
+                    <button class="gate-btn two" onclick="addGate('CZ')">CZ</button>
+                    <button class="gate-btn two" onclick="addGate('SWAP')">SW</button>
+                    <button class="gate-btn two" onclick="addGate('iSWAP')">iS</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Special</div>
+                <div class="gate-palette">
+                    <button class="gate-btn special" onclick="addGate('Measure')">M</button>
+                    <button class="gate-btn special" onclick="addGate('Reset')">R</button>
+                    <button class="gate-btn special" onclick="addGate('Barrier')">|</button>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Quick Circuits</div>
+                <button class="btn btn-secondary" style="width:100%; margin-bottom:0.5rem" onclick="loadBell()">Bell State</button>
+                <button class="btn btn-secondary" style="width:100%; margin-bottom:0.5rem" onclick="loadGHZ()">GHZ State</button>
+                <button class="btn btn-secondary" style="width:100%" onclick="loadQFT()">QFT</button>
+            </div>
+        </aside>
+
+        <!-- Center Panel -->
+        <main class="center-panel">
+            <div class="circuit-container">
+                <div class="circuit-header">
+                    <h3>Circuit Editor</h3>
+                    <div class="circuit-actions">
+                        <select id="qubitCount" class="btn btn-secondary" onchange="updateQubits()">
+                            <option value="2">2 Qubits</option>
+                            <option value="3" selected>3 Qubits</option>
+                            <option value="4">4 Qubits</option>
+                            <option value="5">5 Qubits</option>
+                            <option value="8">8 Qubits</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="clearCircuit()">Clear</button>
+                        <button class="btn btn-primary" onclick="runSimulation()">▶ Run</button>
+                        <button class="btn btn-success" onclick="runShots()">📊 1000 Shots</button>
+                    </div>
+                </div>
+
+                <div class="circuit-grid" id="circuitGrid">
+                    <!-- Circuit will be rendered here -->
+                </div>
+            </div>
+
+            <div class="console-container">
+                <div class="console-header">
+                    <div class="console-tabs">
+                        <button class="console-tab active">Output</button>
+                        <button class="console-tab">QASM</button>
+                        <button class="console-tab">State</button>
+                    </div>
+                    <button class="btn btn-secondary" style="padding: 0.25rem 0.5rem; font-size: 0.75rem" onclick="clearConsole()">Clear</button>
+                </div>
+                <div class="console-output" id="consoleOutput">
+                    <div class="info">[QSpace] Initialized with IBM Eagle (Virtual) - 3 qubits</div>
+                    <div class="info">[QSpace] Ready. Add gates and click Run.</div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Right Panel -->
+        <aside class="results-panel">
+            <div class="results-section">
+                <div class="results-title">📊 State Probabilities</div>
+                <div class="state-vector" id="stateVector">
+                    <div class="state-item">
+                        <span class="state-basis">|000⟩</span>
+                        <div style="display:flex; align-items:center">
+                            <span class="state-prob">100%</span>
+                            <div class="prob-bar"><div class="prob-fill" style="width:100%"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="results-title">🔮 Bloch Sphere (q0)</div>
+                <div class="bloch-container">
+                    <div class="bloch-sphere">
+                        <div class="bloch-axis bloch-x"></div>
+                        <div class="bloch-axis bloch-y"></div>
+                        <div class="bloch-point" id="blochPoint"></div>
+                    </div>
+                    <div style="margin-top:0.5rem; font-size:0.75rem; color:var(--text-secondary)">
+                        θ = 0° | φ = 0°
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="results-title">📈 Measurement Results</div>
+                <div class="measurement-results" id="measurementResults">
+                    <div style="text-align:center; color:var(--text-secondary); padding:1rem">
+                        Run simulation to see results
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="results-title">🖥️ QPU Info</div>
+                <div class="qpu-info" id="qpuInfo">
+                    <h4>IBM Eagle (Virtual)</h4>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">Qubits</span>
+                        <span>127</span>
+                    </div>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">Topology</span>
+                        <span>Heavy-Hex</span>
+                    </div>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">T1</span>
+                        <span>100 μs</span>
+                    </div>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">T2</span>
+                        <span>80 μs</span>
+                    </div>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">Gate Error</span>
+                        <span>0.1%</span>
+                    </div>
+                    <div class="qpu-stat">
+                        <span class="qpu-stat-label">Readout Error</span>
+                        <span>1.0%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <div class="results-title">🔗 Topology</div>
+                <div class="topology-container">
+                    <div class="topology-grid" id="topologyGrid">
+                        <!-- Topology will be rendered here -->
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+[package]
+name = "qspace-emergence"
+version = "0.1.0"
+edition = "2021"
+description = "QSpace Emergence Layer - Pre-quantum foundational exploration"
+authors = ["Nelaia"]
+license = "MIT"
+
+[dependencies]
+num-complex = "0.4"
+rand = "0.8"
+serde = { version = "1.0", features = ["derive"] }
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "emergence_bench"
+harness = false

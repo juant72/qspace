@@ -1,0 +1,43 @@
+// Ejemplo: Transmon qubit acoplado a resonador
+// Demuestra propiedades emergentes del qubit superconductor
+
+space transmon_readout {
+    // Resonador de lectura
+    mode resonator: bosonic(cutoff: 10) {
+        frequency: 7.0 GHz
+    }
+    
+    // Transmon qubit (aproximado como sistema de 3 niveles)
+    mode qubit: bosonic(cutoff: 3) {
+        frequency: 5.0 GHz
+    }
+    
+    // Acoplamiento dispersivo qubit-resonador
+    coupling dispersive(qubit, resonator) {
+        strength: 1 MHz  // χ dispersive shift
+    }
+    
+    // Decoherencia del qubit
+    environment {
+        qubit -> decay(gamma: 0.02 MHz)      // T1 ~ 50 μs
+        qubit -> dephasing(gamma: 0.01 MHz)  // T_phi ~ 100 μs
+        resonator -> thermal(n_th: 0.01, kappa: 0.5 MHz)
+    }
+    
+    // Estado inicial: qubit excitado, resonador vacío
+    initial {
+        qubit: fock(1)
+        resonator: vacuum
+    }
+    
+    evolve {
+        method: lindblad
+        duration: 50000 ns  // 50 μs
+        steps: 5000
+    }
+    
+    observe {
+        qubit.population
+        resonator.photon_number
+    }
+}

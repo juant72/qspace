@@ -1,0 +1,41 @@
+// Ejemplo: Dos qubits acoplados (simplificado)
+// Intercambio de excitación entre dos sistemas de dos niveles
+
+space two_qubits {
+    // Dos sistemas de dos niveles
+    mode qubit1: spin(1/2) {
+        frequency: 5.0 GHz
+    }
+    
+    mode qubit2: spin(1/2) {
+        frequency: 5.0 GHz
+    }
+    
+    // Acoplamiento tipo hopping (XX + YY)
+    coupling hopping(qubit1, qubit2) {
+        strength: 20 MHz
+    }
+    
+    // Decoherencia
+    environment {
+        qubit1 -> decay(gamma: 0.1 MHz)
+        qubit2 -> decay(gamma: 0.1 MHz)
+    }
+    
+    // Estado inicial: qubit1 excitado, qubit2 en ground
+    initial {
+        qubit1: excited
+        qubit2: ground
+    }
+    
+    evolve {
+        method: lindblad
+        duration: 100 ns
+        steps: 1000
+    }
+    
+    observe {
+        qubit1.population
+        qubit2.population
+    }
+}
