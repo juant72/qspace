@@ -1,0 +1,11 @@
+README.md
+pyproject.toml
+qspace_research/__init__.py
+qspace_research/client.py
+qspace_research/objective.py
+qspace_research/result.py
+qspace_research.egg-info/PKG-INFO
+qspace_research.egg-info/SOURCES.txt
+qspace_research.egg-info/dependency_links.txt
+qspace_research.egg-info/requires.txt
+qspace_research.egg-info/top_level.txt

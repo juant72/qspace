@@ -1,0 +1,46 @@
+[package]
+name = "qspace-research"
+version = "0.1.0"
+edition = "2021"
+description = "Autonomous Quantum Research System for QSpace"
+authors = ["QSpace Team"]
+
+[features]
+default = []
+server = ["axum", "tower", "tower-http", "async-stream", "futures"]
+python = ["pyo3"]
+
+[dependencies]
+qspace-core = { path = "../qspace-core" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_yaml = "0.9"
+tokio = { version = "1.0", features = ["full"] }
+reqwest = { version = "0.11", features = ["json"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.0", features = ["v4"] }
+thiserror = "1.0"
+tracing = "0.1"
+rand = "0.8"
+num-complex = "0.4"
+
+# Server dependencies (optional)
+axum = { version = "0.7", optional = true }
+tower = { version = "0.4", optional = true }
+tower-http = { version = "0.5", features = ["cors", "fs"], optional = true }
+async-stream = { version = "0.3", optional = true }
+futures = { version = "0.3", optional = true }
+
+# Python bindings (optional)
+pyo3 = { version = "0.20", features = ["extension-module"], optional = true }
+
+[dev-dependencies]
+tokio-test = "0.4"
+
+[[bin]]
+name = "qars-server"
+path = "src/bin/server.rs"
+required-features = ["server"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]

@@ -8,6 +8,7 @@ members = [
     "qspace-viz",
     "qspace-emergence",
     "qspace-wasm",
+    "qspace-research",
 ]
 
 [workspace.package]

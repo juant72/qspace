@@ -79,8 +79,11 @@ class QuantumSimulator {
     }
 
     // Gate matrices
-    getGateMatrix(gate) {
+    getGateMatrix(gate, angle = 0) {
         const sqrt2 = 1 / Math.sqrt(2);
+        const c = Math.cos(angle / 2);
+        const s = Math.sin(angle / 2);
+        
         const gates = {
             'H': [
                 [{ re: sqrt2, im: 0 }, { re: sqrt2, im: 0 }],
@@ -105,14 +108,26 @@ class QuantumSimulator {
             'T': [
                 [{ re: 1, im: 0 }, { re: 0, im: 0 }],
                 [{ re: 0, im: 0 }, { re: Math.cos(Math.PI/4), im: Math.sin(Math.PI/4) }]
+            ],
+            'Rx': [
+                [{ re: c, im: 0 }, { re: 0, im: -s }],
+                [{ re: 0, im: -s }, { re: c, im: 0 }]
+            ],
+            'Ry': [
+                [{ re: c, im: 0 }, { re: -s, im: 0 }],
+                [{ re: s, im: 0 }, { re: c, im: 0 }]
+            ],
+            'Rz': [
+                [{ re: Math.cos(-angle/2), im: Math.sin(-angle/2) }, { re: 0, im: 0 }],
+                [{ re: 0, im: 0 }, { re: Math.cos(angle/2), im: Math.sin(angle/2) }]
             ]
         };
         return gates[gate] || gates['H'];
     }
 
     // Apply single-qubit gate
-    applySingleQubitGate(gate, qubit) {
-        const matrix = this.getGateMatrix(gate);
+    applySingleQubitGate(gate, qubit, angle = 0) {
+        const matrix = this.getGateMatrix(gate, angle);
         const newState = new Array(this.dim).fill(null).map(() => ({ re: 0, im: 0 }));
 
         for (let i = 0; i < this.dim; i++) {
@@ -195,11 +210,21 @@ class QuantumSimulator {
                 case 'T':
                     this.applySingleQubitGate(op.gate, op.qubit);
                     break;
+                case 'Rx':
+                case 'Ry':
+                case 'Rz':
+                    this.applySingleQubitGate(op.gate, op.qubit, op.angle || 0);
+                    break;
                 case 'CNOT':
                     this.applyCNOT(op.control, op.target);
                     break;
                 case 'CZ':
                     this.applyCZ(op.control, op.target);
+                    break;
+                case 'SWAP':
+                    this.applyCNOT(op.control, op.target);
+                    this.applyCNOT(op.target, op.control);
+                    this.applyCNOT(op.control, op.target);
                     break;
             }
         }
@@ -356,18 +381,52 @@ function selectQPU(qpuId) {
 }
 
 function addGate(gate) {
-    const qubit = 0; // Default to qubit 0, could be made interactive
+    // Prompt for qubit selection
+    let qubit = 0;
     
     if (['CNOT', 'CZ', 'SWAP', 'iSWAP'].includes(gate)) {
         if (state.qubits < 2) {
             log('Need at least 2 qubits for two-qubit gates', 'error');
             return;
         }
-        state.circuit.push({ gate, control: 0, target: 1 });
-        log(`Added ${gate}(0, 1)`, 'success');
+        const control = parseInt(prompt(`${gate}: Enter control qubit (0-${state.qubits-1}):`, '0'));
+        const target = parseInt(prompt(`${gate}: Enter target qubit (0-${state.qubits-1}):`, '1'));
+        
+        if (isNaN(control) || isNaN(target) || control < 0 || target < 0 || 
+            control >= state.qubits || target >= state.qubits || control === target) {
+            log('Invalid qubit selection', 'error');
+            return;
+        }
+        
+        state.circuit.push({ gate, control, target });
+        log(`Added ${gate}(${control}, ${target})`, 'success');
+    } else if (['Rx', 'Ry', 'Rz'].includes(gate)) {
+        qubit = parseInt(prompt(`${gate}: Enter qubit (0-${state.qubits-1}):`, '0'));
+        const angle = parseFloat(prompt(`${gate}: Enter angle in radians (e.g., 1.57 for π/2):`, '1.57'));
+        
+        if (isNaN(qubit) || qubit < 0 || qubit >= state.qubits || isNaN(angle)) {
+            log('Invalid input', 'error');
+            return;
+        }
+        
+        state.circuit.push({ gate, qubit, angle });
+        log(`Added ${gate}(${qubit}, ${angle.toFixed(3)})`, 'success');
+    } else if (gate === 'Measure') {
+        qubit = parseInt(prompt(`Measure: Enter qubit (0-${state.qubits-1}):`, '0'));
+        if (isNaN(qubit) || qubit < 0 || qubit >= state.qubits) {
+            log('Invalid qubit', 'error');
+            return;
+        }
+        state.circuit.push({ gate, qubit });
+        log(`Added Measure(${qubit})`, 'success');
     } else {
-        state.circuit.push({ gate, qubit: 0 });
-        log(`Added ${gate}(0)`, 'success');
+        qubit = parseInt(prompt(`${gate}: Enter qubit (0-${state.qubits-1}):`, '0'));
+        if (isNaN(qubit) || qubit < 0 || qubit >= state.qubits) {
+            log('Invalid qubit', 'error');
+            return;
+        }
+        state.circuit.push({ gate, qubit });
+        log(`Added ${gate}(${qubit})`, 'success');
     }
     
     renderCircuit();

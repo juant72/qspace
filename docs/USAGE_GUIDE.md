@@ -73,7 +73,33 @@ cargo run --example critical_search --release
 
 # Experimento 10: Stress test (destruir la teoría)
 cargo run --example stress_test --release
+
+# Experimento 11: Firmas cuánticas matemáticas
+cargo run --example quantum_signatures --release
+
+# Experimento 12: Tests decisivos (Bell, Born, Hilbert)
+cargo run --example bell_born_hilbert --release
+
+# Experimento 13: Ingrediente faltante (fases complejas + modos globales)
+cargo run --example missing_ingredient --release
+
+# Experimento 14: Estados singlete + test de Bell definitivo
+cargo run --example singlet_bell --release
 ```
+
+### Resultados de Experimentos 11-14
+
+| Experimento | Resultado | Conclusión |
+|-------------|-----------|------------|
+| Exp 11: Firmas cuánticas | 4/4 ✓ | Interferencia, no-conmutatividad, correlaciones, geometría |
+| Exp 12: Bell/Born/Hilbert | 1/4 ✗ | Solo conservación; NO viola Bell, NO Born rule |
+| Exp 13: Fases + modos | Inesperado | No-factorizabilidad ✓, pero Bell DECRECE |
+| Exp 14: Singlete | 2.828 ✓ | QSpace-Core SÍ viola Bell con estados propios |
+
+**Conclusión Fundamental:**
+> QSpace-Core puede simular violación de Bell con estados cuánticos explícitos.
+> QSpace-Emergence NO puede producir violación de Bell desde dinámicas críticas.
+> **AMPLIFICACIÓN CRÍTICA DE DIFERENCIAS ≠ ENTRELAZAMIENTO CUÁNTICO**
 
 Ver `docs/EMERGENCE_PRINCIPLE.md` para documentación completa de los resultados.
 
@@ -327,6 +353,16 @@ let result = executor.vqe(
     initial_params,
 )?;
 println!("Energía mínima: {}", result.energy);
+```
+
+**Ejemplos ejecutables:**
+
+```bash
+# VQE para molécula H2
+cargo run --example vqe_h2 --release -p qspace-core
+
+# QAOA para MaxCut
+cargo run --example qaoa_maxcut --release -p qspace-core
 ```
 
 ### 2. Diseño de QPU Virtual
